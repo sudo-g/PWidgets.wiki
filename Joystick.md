@@ -1,0 +1,1 @@
+`Joystick` is a widget that is designed to replicate the functionality of a real joy-stick.
