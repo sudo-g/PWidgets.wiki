@@ -2,4 +2,4 @@
 
 | Name                                                                     | Status     | Type      |
 | ------------------------------------------------------------------------ | ---------- | --------- |  
-| <a href="https://github.com/sudo-g/PWidgets/wiki">Joystick</a>           | Completed  | Trackable |   
+| <a href="https://github.com/sudo-g/PWidgets/wiki/Joystick">Joystick</a>  | Completed  | Trackable |   
