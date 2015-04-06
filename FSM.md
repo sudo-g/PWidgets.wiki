@@ -38,6 +38,8 @@ FSMs do not self run, `<host state>.performAction()` must be called repeatedly f
 
 The entry point to a state machine is the state that becomes active upon starting a state machine (occurs mostly with internal FSMs). Every state machine has an entry point, this information is held by the state hosting the state machine (the host state is automatically an entry point). Upon transitioning to another state, the currently active states of all state machines inside the current state are reset to the entry point. Internal states are inserted into a state's internal FSM via the method `addStateToInternalFsm()`. **The first state to get inserted becomes the entry point of that FSM** (the order of the remaining insertions do not matter).
 
+For the nested FSM, ensure *all* states associated are added using `addStateToInternalFsm()`. Resetting internal state may not work properly if this is not done.
+
 ## Event Space
 An event space is the set of all the possible events that can be signalled to a particular state machine instance. It is recommended to have the event space as small as possible to accommodate all events that can occur in that FSM. Hosting states should listen to an event space of size 0.
 
@@ -58,4 +60,3 @@ The `FsmState` class was designed to be extended by the user to create states fo
     + Always return the result from `super.signalEvent()` to maintain state transition capability.
 
 Internal classes are should be declared inside the class of its parent state to encapsulate internal states as much as possible.
-
