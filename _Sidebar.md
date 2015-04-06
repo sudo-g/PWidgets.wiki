@@ -4,4 +4,4 @@
     + <a href="https://github.com/sudo-g/PWidgets/wiki/Switch">`Switch`</a>
     + <a href="https://github.com/sudo-g/PWidgets/wiki/Switch">`SeekBar`</a>
 + <a href="https://github.com/sudo-g/PWidgets/wiki/Components#utilities">Utilities</a>
-    + <a href="https://github.com/sudo-g/PWidgets/wiki/FSM>`FSM`</a>"
+    + <a href="https://github.com/sudo-g/PWidgets/wiki/FSM>`FSM`</a>
