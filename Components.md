@@ -1,4 +1,4 @@
-<a name="controlinputs"># Control Inputs</a>
+# <a name="controlinputs">Control Inputs</a>
 
 | Name                                                                     | Status     | Type      |
 | ------------------------------------------------------------------------ | ---------- | --------- |  
@@ -6,7 +6,7 @@
 | <a href="https://github.com/sudo-g/PWidgets/wiki/Switch">Switch</a>      | Proposed   | Switch    |
 | <a href="https://github.com/sudo-g/PWidgets/wiki/SeekBar">SeekBar</a>    | Proposed   | Trackable |
 
-<a name="utilities">"# Utilities</a>
+# <a name="utilities">Utilities</a>
 
 | Name                                                                     | Status     | 
 | ------------------------------------------------------------------------ | ---------- | 
