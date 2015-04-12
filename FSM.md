@@ -1,62 +1,212 @@
 # Function
-The FSM utility is a simple, lightweight and thread-safe implementation of a UML state machine. This component is portable and can be used on any Java application.
+The `phantom.fsm` utility is a simple, lightweight and thread-safe implementation of a UML-like state machine. `phantom.fsm` has all of the features of UML state machine but does not follow the standard exactly; differences are documented <a href="#differences">below</a>. Some terminology is borrowed from UML. 
+
+This component is portable and can be used on any Java application.
 
 **N.B.** From here on, "FSM" and "state machine" are used interchangably.
 
-# Completion Status
-Component is considered fully functional and fit to be used in other Phantom components. Components has passed unit testing on the following features:
-+ Binding transition to a state to an event.
-    + Exception thrown if transition state listens to a different event space.
-    + Exception thrown if event is not a member of the event space this state listens to.
-+ Performance of state actions.
-+ Event signalling.
-+ Nesting features.
-    + Adding internal states.
-        + Exception thrown when number of internal states exceeds user defined size.
-        + Exception thrown if internal state listens to same event space as parent.
-    + Inheritance of parent state transitions.
-    + Recursively resetting internal states when parent state undergoes transtion.
+# Comparison to UML State Machines
+## Similarities
++ Nested state machines
++ Orthogonal regions
++ State entry and exit hooks
++ Event transitions are run to completion executions
 
-Thread safety was given attention in development but not fully tested.
+## <a name="differences">Differences</a>
++ `phantom.fsm` evaluates external transitions from the outermost hierarchy first whereas UML evaluates from the innermost.
++ In `phantom.fsm`, events are grouped by <a href="#event-space">event space</a> and states can only listen to one event space.
++ UML has guard conditions, `phantom.fsm` does not have this feature directly but can be achieved by using event signal hooks.
++ UML has local transtions, `phantom.fsm` does not have this feature directly but can be achieved by using event signal hooks.
++ `phantom.fsm` does not allow internal states to listen to the same event space as its immediate parent, UML has no such restriction.
+
+# Completion Status
+Component is considered fully functional and fit to be used in other Phantom components. 
 
 # Proposed Features
 + Builder class to streamline creation of FSMs, this gives a cleaner inteface for embedding internal FSMs inside another state.
 + Builder class that can create FSMs using <a href="http://www.w3.org/TR/scxml/">SCXML</a>.
 
 # Class Files
+## States Types
 + <a href="https://github.com/sudo-g/PWidgets/blob/master/src/com/tronacademy/phantom/fsm/FsmState.java">`com.tronacademy.phantom.fsm.FsmState`</a>
++ <a href="https://github.com/sudo-g/PWidgets/blob/master/src/com/tronacademy/phantom/fsm/FsmStateOrtho.java">`com.tronacademy.phantom.FsmStateOrtho`</a>
+
+## Event
 + <a href="https://github.com/sudo-g/PWidgets/blob/master/src/com/tronacademy/phantom/fsm/FsmEvent.java">`com.tronacademy.phantom.fsm.FsmEvent`</a>
 + <a href="https://github.com/sudo-g/PWidgets/blob/master/src/com/tronacademy/phantom/fsm/EventSpace.java">`com.tronacademy.phantom.fsm.EventSpace`</a>
 
-# Usage Notes
-## Implementation Mechanics
-The `FsmState` class performs the roles of both a state and a state machine host. Because a state can act as a host, an entire state machine can be embedded inside a state, this is what gives its nesting capability. Extend `FsmState` to create a state with custom actions. An FSM is created by instantiating a singleton host state and placing all the useful states inside it. `FsmEvent` objects is used to signal events to a state.
+## Custom Exceptions
++ <a href="https://github.com/sudo-g/PWidgets/blob/master/src/com/tronacademy/phantom/fsm/EventSpaceConflictException.java">`com.tronacademy.phantom.fsm.EventSpaceConflictException`</a>
++ <a href="https://github.com/sudo-g/PWidgets/blob/master/src/com/tronacademy/phantom/fsm/EventSpaceFullException.java">`com.tronacademy.phantom.fsm.EventSpaceFullException`</a>
++ <a href="https://github.com/sudo-g/PWidgets/blob/master/src/com/tronacademy/phantom/fsm/EventSpaceMismatchException.java">`com.tronacademy.phantom.fsm.EventSpaceMismatchException`</a>
 
-State/event tables are used to evaluate transtion. This gives a complexity of *O(1)* with one level. If FSMs are nested, complexity becomes *O(n)* where *n* is the average number of levels. 
+# Implementation Notes
+## Runnning the State Machine
+`phantom.fsm` state machines do not self-run and have no distinctive stopped/started states. A thread must continously call the `performAction()` method of the <a href="#host-state">"host state</a>. Only one thread should call `performAction()`. Event signalling however can occur from any thread.
 
-FSMs do not self run, `<host state>.performAction()` must be called repeatedly from the hosting thread. One state machine should only have one hosting thread. Event signalling can be asynchronous. `<host state>.signalEvent()` can be called from multiple threads. In the scope of the state machine's hosting thread, the FSM appears to only have one state, this allows the return value of `<host state>.signalEvent()` to be ignored as there is no state for the hosting state to transition to. All useful state transitions are performed by internal states.
+## Nesting
+The `FsmState` class performs the dual role of being a state and an FSM <a href="#host-state">"host</a>. This is what gives the nesting functionality. 
 
-The entry point to a state machine is the state that becomes active upon starting a state machine (occurs mostly with internal FSMs). Every state machine has an entry point, this information is held by the state hosting the state machine (the host state is automatically an entry point). Upon transitioning to another state, the currently active states of all state machines inside the current state are reset to the entry point. Internal states are inserted into a state's internal FSM via the method `addStateToInternalFsm()`. **The first state to get inserted becomes the entry point of that FSM** (the order of the remaining insertions do not matter).
+The `FsmState` class has a field which references the current state of its internal `FsmState`. The path of states starting from the outermost current state then recursively tracing the internal current state will be referred to as the *current state stack*. The bottom of this stack is the outermost state and the top is the innermost.
 
-For the nested FSM, ensure *all* states associated are added using `addStateToInternalFsm()`. Resetting internal state may not work properly if this is not done.
+The entire current state stack is executed concurrently. When `performAction()` or `signalEvent()` of the <a href="#host-state">"host state</a> is called, the respective methods are recursively called from the bottom of the current state stack and traverses upwards.
 
-## Event Space
-An event space is the set of all the possible events that can be signalled to a particular state machine instance. It is recommended to have the event space as small as possible to accommodate all events that can occur in that FSM. Hosting states should listen to an event space of size 0.
+## <a name="transition-tables">Transition Evaluation</a>
+Transitions are evaluated via state transition tables. This allows for fast evaluation times, with a worst case complexity of just *O(1)* per layer.
 
-All states pertaining to the same FSM instance must operate on the same event space. The states of different FSM should listen to a different event space. Likewise internal states must never be assigned to listen to the same event space as its parent as (internal FSMs are considered a different from its parent). This is because internal states inherit the state transitions of its parent state, this makes a internal listening to the same events somewhat non-sensical.
+# How to Use
+## <a name="host-state">Create a Host State</a>
+The host state is the root of the state machine. Declare all working states inside this state. This `FsmState` instance is the interface for the interaction of the entire state machine. Genreally, state classes are singletons. This makes it viable to make a constructor that takes no arguments, the class already knows what to set as the string name and the event space.
 
-Events should be created by using the `newEvent()` method of an `EventSpace` instance. `FsmEvent` instances created directly using their constructor are orphan events and do not belong in an event space and thus are not useful. `EventSpace` is meant to be used as declarative as possible, hence the lack of method to remove events because because it is not designed to be changed once state machine is running.
+The event space that a state listens to must be declared. Since a host state doesn't evaluate events directly (it delegates them to internal states), an anonymous event space of size 0 is given as an argument. There is no need to refer to this event space again so it can be anonymous.
+```
+class MyHostState extends FsmState {
+    public MyHostState() {
+        super("MyHostState", new EventSpace(0));
+    }
+}
+```
+
+## <a name="event-space">Create Necessary Event Spaces</a>
+For an event to be used in an FSM, it must belong to an event space. An event space is simply a group of events, user can freely specify what events are members of event spaces. All states belonging to the same FSM must listen to the same event space, so place all events that can be signalled to a particular FSM instance into the corresponding event space.
+
+The size of the event space is specified in the event space's constructor. The size is never enforced and adding events beyond the size of the constructor does not cause any errors. To avoid excess allocation and re-allocation of memory, specify the size exactly. The <a href="#transition-tables">state transition tables</a> are only as large as the number of events added on the event space.
+
+```
+// create an event space with 2 events
+EventSpace myEventSpace = new EventSpace(2);
+```
+
+## Creating a state
+Declare internal state classes inside their parent parent state to encapsulate them. Custom entry, exit and state actions are accomplished by overriding their corresponding methods. As this is a Mealy state machine implementation, inputs are provided for all the actions. Any object can be passed as an input but they must be cast in the correct type before usage.
+
+Entry and exit actions can be achieved with the `signalEvent()` hook, but it is best to avoid to overriding `signalEvent()` unless it is absolutely required for the custom action to be implemented.
+
+For both the `performAction()` and `signalEvent()` hooks, ensure that the parent method is called to maintain nesting functionality.
+
+```
+class MyHostState extends FsmState {
+
+    // declare state instances
+    MyState myState = new MyState();
+    ToState toState = new ToState();
+
+    class MyState extends FsmState {
+        public MyState() {
+            super("MyState", myEventSpace);
+        }
+
+        protected void entryAction(Object... context) {
+            // custom entry hook action
+        }
+
+        protected void exitAction(Object... context) {
+            // custom exit hook action
+        }
+
+        public void performAction(Object... context) {
+            // custom state action
+            super.performAction(context);
+        }
+
+        public FsmState signalEvent(FsmEvent event, Object... context) {
+            // signalEvent hook action
+            return super.signalEvent(event, context);
+        }
+    }
+}
+```
+
+UML state machine guard conditions can be achieved by signal hooks as shown below:
+```
+@Override
+public FsmState signalEvent(FsmEvent event, Object... context) {
+    FsmState newState = super.signalEvent(event, context);
+
+    if (!guardConditionBoolean) {
+        // returning null from this method means no transtion occurs
+        newState = null;
+    }
+    return newState;
+}
+```
+
+## Create Events that are Members of an Event Space
+
+Do not construct events directly with their constructor. They will be orphan events unusable with an FSM. Create events like below:
+```
+// an event with the alias 'MY_EVENT' is created and assigned membership inside the myEventSpace event space.
+FsmEvent MY_EVENT = myEventSpace.newEvent("MyEvent");
+```
+
+## Create External Transitions
+As the `bindEventToTransition()` method is protected, it cannot be called from outer states. Create a public method that fully declares all the transition of that state and call this method from the immediate parent's state constructor. Do *not* call `bindEventToTransition()` inside the constructor of the state whose transition is to be declared. The state it transits to may not be instantiated and an exception will be thrown.
+
+class MyHostState extends FsmState {
+
+    // declare state instances
+    MyState myState = new MyState();
+    ToState toState = new ToState();
+    
+
+    public MyHostState() {
+        // after host state constructor stuff...
+
+        myState.setupTransitions();
+        
+    }
+
+    class MyState extends FsmState {
+
+        public void setupTransitions() {
+            // when [MY_EVENT] is signalled to this state, it will perform an external transition to 'toState'
+            bindEventToTranstion(toState, MY_EVENT);
+        }
+    }
+}
+
+Self-transitions can be achieved by passing `this` as the destination state.
+
+## Add Internal FSM
+After the transitions of the internal FSM have been configured, call `configInternalFsm()` method of the state instance that the FSM is to be inserted into.
+```
+class MyHostState extends FsmState {
+
+    // declare state instances
+    MyState myState = new MyState();
+    ToState toState = new ToState();
+
+
+    public MyHostState() {
+        // after host state constructor stuff...
+
+        // sets the initial state of the internal FSM to 'myState'
+        configInternalFsm(myState);
+    }
+}
+```
+
+## Orthogonal Sections
+Orthogonal sections are available on the `FsmStateOrtho` class. The `configInternalFsm()` method is invalid for this class, use `addParallelFsm()` to add parallel FSMs. The argument for `addParallelFsm()` should be state with an internal FSM.
+
+The constructor for `FsmStateOrtho` has an argument to specify the number of orthogonal regions allowed, however, like `EventSpace`, this does not limit the number of parallel FSMs that can be added. It is recommended this value is accurate however.
+
+```
+class MyOrthoState extends FsmStateOrtho {
+
+// declare state instances
+    MyState myState = new MyState();
+    ToState toState = new ToState();
+
+    public MyOrthoState() {
+        super("MyOrthoState", myEventSpace, 2);
+
+        addParallelFsm(myState);
+        addParallelFsm(toState);
+    }
+}
+```
+
 
 ## Usage Example
 The <a href="https://github.com/sudo-g/PWidgets/blob/master/src/com/tronacademy/phantom/controls/Joystick.java">`Joystick`</a> control input uses this component. See the "FSM declarations" section.
-
-## Notes for Extension
-The `FsmState` class was designed to be extended by the user to create states for their state machine. 
-+ User should override the `performAction()` method to implement custom state actions.
-    + However, always call `super.performAction()` inside the overriden method to maintain nesting capability.
-+ Overriding `signalEvent()` allows the user to implement event and transition hooks, 
-    + Event hook: Callback executed upon signalling of a particular event at a particular state.
-    + Transition hook: A subset of event hooks, callback executed upon a transition of a particular state permutation.
-    + Always return the result from `super.signalEvent()` to maintain state transition capability.
-
-Internal classes are should be declared inside the class of its parent state to encapsulate internal states as much as possible.
