@@ -142,6 +142,7 @@ FsmEvent MY_EVENT = myEventSpace.newEvent("MyEvent");
 ## Create External Transitions
 As the `bindEventToTransition()` method is protected, it cannot be called from outer states. Create a public method that fully declares all the transition of that state and call this method from the immediate parent's state constructor. Do *not* call `bindEventToTransition()` inside the constructor of the state whose transition is to be declared. The state it transits to may not be instantiated and an exception will be thrown.
 
+```
 class MyHostState extends FsmState {
 
     // declare state instances
@@ -164,6 +165,7 @@ class MyHostState extends FsmState {
         }
     }
 }
+```
 
 Self-transitions can be achieved by passing `this` as the destination state.
 
