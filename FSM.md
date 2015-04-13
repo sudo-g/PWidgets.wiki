@@ -45,7 +45,7 @@ Component is considered fully functional and fit to be used in other Phantom com
 `phantom.fsm` state machines do not self-run and have no distinctive stopped/started states. A thread must continously call the `performAction()` method of the <a href="#host-state">host state</a>. Only one thread should call `performAction()`. Event signalling however can occur from any thread.
 
 ## Nesting
-The `FsmState` class performs the dual role of being a state and an FSM <a href="#host-state">"host</a>. This is what gives the nesting functionality. 
+The `FsmState` class performs the dual role of being a state and an FSM <a href="#host-state">host</a>. This is what gives the nesting functionality. 
 
 The `FsmState` class has a field which references the current state of its internal `FsmState`. The path of states starting from the outermost current state then recursively tracing the internal current state will be referred to as the *current state stack*. The bottom of this stack is the outermost state and the top is the innermost.
 
