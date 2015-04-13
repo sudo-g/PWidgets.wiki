@@ -1,5 +1,5 @@
 # Function
-The `phantom.fsm` utility is a simple, lightweight and thread-safe implementation of a UML-like state machine. `phantom.fsm` has all of the features of UML state machine but does not follow the standard exactly; differences are documented <a href="#differences">below</a>. Some terminology is borrowed from UML. 
+The `phantom.fsm` utility is a simple, lightweight and thread-safe implementation of a UML-like state machine. `phantom.fsm` has all of the features of UML state machines but does not follow the standard exactly; differences are documented <a href="#differences">below</a>. Some terminology is borrowed from UML. 
 
 This component is portable and can be used on any Java application.
 
@@ -42,14 +42,14 @@ Component is considered fully functional and fit to be used in other Phantom com
 
 # Implementation Notes
 ## Runnning the State Machine
-`phantom.fsm` state machines do not self-run and have no distinctive stopped/started states. A thread must continously call the `performAction()` method of the <a href="#host-state">"host state</a>. Only one thread should call `performAction()`. Event signalling however can occur from any thread.
+`phantom.fsm` state machines do not self-run and have no distinctive stopped/started states. A thread must continously call the `performAction()` method of the <a href="#host-state">host state</a>. Only one thread should call `performAction()`. Event signalling however can occur from any thread.
 
 ## Nesting
 The `FsmState` class performs the dual role of being a state and an FSM <a href="#host-state">"host</a>. This is what gives the nesting functionality. 
 
 The `FsmState` class has a field which references the current state of its internal `FsmState`. The path of states starting from the outermost current state then recursively tracing the internal current state will be referred to as the *current state stack*. The bottom of this stack is the outermost state and the top is the innermost.
 
-The entire current state stack is executed concurrently. When `performAction()` or `signalEvent()` of the <a href="#host-state">"host state</a> is called, the respective methods are recursively called from the bottom of the current state stack and traverses upwards.
+The entire current state stack is executed concurrently. When `performAction()` or `signalEvent()` of the <a href="#host-state">host state</a> is called, the respective methods are recursively called from the bottom of the current state stack and traverses upwards.
 
 ## <a name="transition-tables">Transition Evaluation</a>
 Transitions are evaluated via state transition tables. This allows for fast evaluation times, with a worst case complexity of just *O(1)* per layer.
@@ -170,7 +170,7 @@ class MyHostState extends FsmState {
 Self-transitions can be achieved by passing `this` as the destination state.
 
 ## Add Internal FSM
-After the transitions of the internal FSM have been configured, call `configInternalFsm()` method of the state instance that the FSM is to be inserted into.
+Call `configInternalFsm()` to set the initial state of the internal FSM. The argument of `configInternalFsm()` is the initial state of the internal FSM. It is best to call this function *after* the external transitions of the internal FSM states have been configured.
 ```
 class MyHostState extends FsmState {
 
@@ -188,10 +188,10 @@ class MyHostState extends FsmState {
 }
 ```
 
-## Orthogonal Sections
-Orthogonal sections are available on the `FsmStateOrtho` class. The `configInternalFsm()` method is invalid for this class, use `addParallelFsm()` to add parallel FSMs. The argument for `addParallelFsm()` should be state with an internal FSM.
+## Orthogonal Region
+`FsmStateOrtho` instances are states with internal orthogonal region. The `configInternalFsm()` method is invalid for this class, use `addParallelFsm()` to insert FSMs into orthogonal regions. The argument for `addParallelFsm()` should be an `FsmState` instance with an internal FSM. `FsmStateOrtho` do not have a current state field as the current state of the FSMs in the orthogonal regions are all simultaneously current states. The current state of each of the orthogonal FSMs are stored in their parent state. Calling `getInnerCurrentState()` will return null.
 
-The constructor for `FsmStateOrtho` has an argument to specify the number of orthogonal regions allowed, however, like `EventSpace`, this does not limit the number of parallel FSMs that can be added. It is recommended this value is accurate however.
+The constructor for `FsmStateOrtho` has an argument to specify the number of orthogonal regions allowed, however, like `EventSpace`, this does not limit the number of parallel FSMs that can be added. Again, it is recommended that this value is accurate however.
 
 ```
 class MyOrthoState extends FsmStateOrtho {
