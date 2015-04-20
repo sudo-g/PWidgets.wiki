@@ -2,7 +2,7 @@
 `Joystick` is a control input component that is designed to replicate the functionality of a joy-stick.
 
 # Completion Status
-All proposed interface methods except for `setSubChanVal()` and `configure()` have been implemented and tested. It is currently unplanned whether `subSubChanVal()` will be implemented at all. The `configure()` method will have an implementation. However it is currently unplanned how to implement this. Some uniformity between all PWidgets components is desired.
+All proposed interface methods except for `setSubChanVal()` have been implemented and tested. It is currently unplanned whether `subSubChanVal()` will be implemented at all.
 
 # Class Files
 + <a href="https://github.com/sudo-g/PWidgets/blob/master/src/com/tronacademy/phantom/controls/Joystick.java">`com.tronacademy.phantom.controls.Joystick`</a>
